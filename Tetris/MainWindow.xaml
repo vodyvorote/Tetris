@@ -1,0 +1,126 @@
+﻿<Window x:Class="Tetris.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Tetris"
+        Title="Тетрис" Height="650" Width="500"
+        KeyDown="Window_KeyDown"
+        WindowStartupLocation="CenterScreen"
+        Background="#1a1a1a">
+    <Window.DataContext>
+        <local:GameViewModel/>
+    </Window.DataContext>
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+
+        <DataTemplate x:Key="BlockTemplate">
+            <Border Width="25" Height="25" BorderBrush="DimGray" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <!-- Цвет для всех занятых клеток (и падающих, и приземлившихся) -->
+                        <Setter Property="Background">
+                            <Setter.Value>
+                                <SolidColorBrush Color="{Binding Color}"/>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <!-- Прозрачный фон для пустых клеток -->
+                            <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                <Setter Property="Background" Value="Transparent"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Игровое поле -->
+        <ItemsControl ItemsSource="{Binding GameBoard}" Grid.Column="0" Margin="10">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ItemsControl ItemsSource="{Binding}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <StaticResource ResourceKey="BlockTemplate"/>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Панель информации -->
+        <StackPanel Grid.Column="1" Margin="10,20,20,0" Width="150">
+            <TextBlock Text="Счет:" Foreground="White" FontSize="18" FontFamily="Arial Black"/>
+            <TextBlock Text="{Binding Score}" Foreground="White" FontSize="24" FontFamily="Arial Black" Margin="0,0,0,10"/>
+
+            <TextBlock Text="Уровень:" Foreground="White" FontSize="18" FontFamily="Arial Black"/>
+            <TextBlock Text="{Binding Level}" Foreground="White" FontSize="24" FontFamily="Arial Black" Margin="0,0,0,10"/>
+
+            <TextBlock Text="Линии:" Foreground="White" FontSize="18" FontFamily="Arial Black"/>
+            <TextBlock Text="{Binding LinesCleared}" Foreground="White" FontSize="24" FontFamily="Arial Black" Margin="0,0,0,20"/>
+
+            <TextBlock Text="Следующая:" Foreground="White" FontSize="18" FontFamily="Arial Black" Margin="0,0,0,5"/>
+            <ItemsControl ItemsSource="{Binding NextTetrominoPreview}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ItemsControl ItemsSource="{Binding}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <StaticResource ResourceKey="BlockTemplate"/>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Button Content="Пауза" Command="{Binding TogglePauseCommand}" Focusable="False" Margin="0,30,0,0" Padding="10,5" FontFamily="Arial Black"/>
+        </StackPanel>
+
+        <!-- Экран Game Over -->
+        <Border Background="#CC000000" Grid.ColumnSpan="2" Visibility="{Binding IsGameOver, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="300">
+                <TextBlock Text="ИГРА ОКОНЧЕНА!" FontSize="36" Foreground="Red" FontWeight="Bold" FontFamily="Arial Black" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding Score, StringFormat='Счет: {0}'}" FontSize="24" Foreground="White" FontFamily="Arial Black" Margin="0,10,0,20" HorizontalAlignment="Center"/>
+                <TextBlock Text="Введите имя:" Foreground="White" FontFamily="Arial Black" Margin="0,0,0,5"/>
+                <TextBox Text="{Binding PlayerName, UpdateSourceTrigger=PropertyChanged}" FontSize="18" Padding="5" Margin="0,0,0,15"/>
+                <Button Content="Сохранить рекорд" Command="{Binding SaveRecordCommand}" Padding="10,5" FontFamily="Arial Black" Margin="0,0,0,15"/>
+                <Button Content="Начать заново" Command="{Binding StartNewGameCommand}" Padding="10,5" FontFamily="Arial Black" Margin="0,0,0,10"/>
+                <Button Content="Главное меню" Command="{Binding ReturnToMenuCommand}" Padding="10,5" FontFamily="Arial Black"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Экран Паузы -->
+        <Border Background="#99000000" Grid.ColumnSpan="2" Visibility="{Binding IsPaused, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="220">
+                <TextBlock Text="ПАУЗА" FontSize="36" Foreground="Yellow" FontWeight="Bold" FontFamily="Arial Black" HorizontalAlignment="Center"/>
+                <Button Content="Продолжить" Command="{Binding TogglePauseCommand}" Padding="15,8" FontSize="20" FontFamily="Arial Black" Margin="0,20,0,0"/>
+                <Button Content="Новая игра" Command="{Binding StartNewGameCommand}" Padding="15,8" FontSize="20" FontFamily="Arial Black" Margin="0,12,0,0"/>
+                <Button Content="Главное меню" Command="{Binding ReturnToMenuCommand}" Padding="15,8" FontSize="20" FontFamily="Arial Black" Margin="0,12,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Главный экран (Меню при запуске) -->
+        <Border Background="#1a1a1a" Grid.ColumnSpan="2" Visibility="{Binding IsMainMenu, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="260">
+                <TextBlock Text="ТЕТРИС" FontSize="52" Foreground="Cyan" FontWeight="Bold" FontFamily="Arial Black" HorizontalAlignment="Center" Margin="0,0,0,40"/>
+                <Button Content="Создать игру" Command="{Binding StartNewGameCommand}" Padding="15,12" FontSize="20" FontFamily="Arial Black" Margin="0,0,0,15"/>
+                <Button Content="Выйти" Command="{Binding ExitGameCommand}" Padding="15,12" FontSize="20" FontFamily="Arial Black"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
